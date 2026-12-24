@@ -13,6 +13,7 @@ It is plain Java with no libraries, and it needs no API key. Your code is never 
 | `hardcoded-secret` | A password, secret, token or API key written in `application.properties` or `application.yml` |
 | `field-injection` | `@Autowired` on a field instead of a constructor |
 | `private-transactional` | `@Transactional` on a `private` method, which Spring ignores |
+| `transactional-self-call` | Calling a `@Transactional` method in the same class, which skips Spring's proxy (line-by-line check; can miss overloaded methods and treats multiple classes in one file together) |
 | `missing-valid` | `@RequestBody` without `@Valid` or `@Validated`, so validation annotations are skipped |
 | `system-out` | `System.out.println` instead of a logger |
 | `open-requests` | `.anyRequest().permitAll()` leaving unmatched endpoints open to everyone |

@@ -16,6 +16,7 @@ public class Tests {
         hardcodedSecret();
         fieldInjection();
         privateTransactional();
+        transactionalSelfCall();
         missingValid();
         systemOut();
         skipsBuildFolders();
@@ -212,5 +213,43 @@ public class Tests {
                 ".requestMatchers(\"/public/**\")\n    .permitAll()");
         findsNothing("commented line", rule, file, "// .anyRequest().permitAll()");
         same("skips test files", false, rule.checks("src/test/java/SecurityConfigTest.java"));
+    }
+
+    private static void transactionalSelfCall() {
+        Rule rule = new TransactionalSelfCallRule();
+        String file = "src/main/java/OrderService.java";
+
+        finds("direct self-call to @Transactional method", rule, file,
+                "public void importAll(List<Row> rows) {\n"
+                        + "    for (Row row : rows) {\n"
+                        + "        saveOne(row);\n"
+                        + "    }\n"
+                        + "}\n"
+                        + "@Transactional\n"
+                        + "public void saveOne(Row row) {}",
+                3);
+
+        finds("this.method() self-call to @Transactional method", rule, file,
+                "public void importAll(List<Row> rows) {\n"
+                        + "    this.saveOne(rows.get(0));\n"
+                        + "}\n"
+                        + "@Transactional(readOnly = false)\n"
+                        + "public void saveOne(Row row) {}",
+                2);
+
+        findsNothing("call on another bean goes through proxy", rule, file,
+                "public void importAll(List<Row> rows) {\n"
+                        + "    orderService.saveOne(rows.get(0));\n"
+                        + "}\n"
+                        + "@Transactional\n"
+                        + "public void saveOne(Row row) {}");
+
+        findsNothing("this.helper() when helper is not @Transactional", rule, file,
+                "public void importAll(List<Row> rows) {\n"
+                        + "    this.helper();\n"
+                        + "}\n"
+                        + "private void helper() {}");
+
+        same("skips test files", false, rule.checks("src/test/java/OrderServiceTest.java"));
     }
 }

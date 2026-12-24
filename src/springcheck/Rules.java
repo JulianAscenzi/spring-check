@@ -8,6 +8,7 @@ public class Rules {
                 new HardcodedSecretRule(),
                 new FieldInjectionRule(),
                 new PrivateTransactionalRule(),
+                new TransactionalSelfCallRule(),
                 new MissingValidRule(),
                 new SystemOutRule(),
                 new OpenRequestsRule(),
