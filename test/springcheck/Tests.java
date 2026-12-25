@@ -24,6 +24,7 @@ public class Tests {
         systemOut();
         skipsBuildFolders();
         inlineIgnore();
+        ignoreFile();
         projectConfig();
         output();
         jsonOutput();
@@ -350,6 +351,55 @@ public class Tests {
                     Files.delete(path);
                 }
             }
+        }
+    }
+
+    private static void ignoreFile() throws IOException {
+        Path root = Files.createTempDirectory("spring-check-ignore-file-");
+        try {
+            Path line1 = root.resolve("src/main/java/FirstLine.java");
+            Files.createDirectories(line1.getParent());
+            Files.writeString(line1,
+                    "// spring-check:ignore-file\n"
+                            + "class FirstLine {\n"
+                            + "    void run() { System.out.println(1); }\n"
+                            + "}\n");
+
+            Path line10 = root.resolve("src/main/java/TenthLine.java");
+            Files.writeString(line10,
+                    "package example;\n\n\n\n\n\n\n\n\n"
+                            + "// spring-check:ignore-file\n"
+                            + "class TenthLine {\n"
+                            + "    void run() { System.out.println(10); }\n"
+                            + "}\n");
+
+            Path line11 = root.resolve("src/main/java/EleventhLine.java");
+            Files.writeString(line11,
+                    "package example;\n\n\n\n\n\n\n\n\n\n"
+                            + "// spring-check:ignore-file\n"
+                            + "class EleventhLine {\n"
+                            + "    void run() { System.out.println(11); }\n"
+                            + "}\n");
+
+            Path props = root.resolve("src/main/resources/application.properties");
+            Files.createDirectories(props.getParent());
+            Files.writeString(props,
+                    "# spring-check:ignore-file\n"
+                            + "app.demo.password=secret\n");
+
+            Path yaml = root.resolve("src/main/resources/application.yml");
+            Files.writeString(yaml,
+                    "# spring-check:ignore-file\n"
+                            + "app:\n"
+                            + "  secret: abc123\n");
+
+            List<String> reported = Main.check(root).stream()
+                    .map(p -> Path.of(p.file()).getFileName() + ":" + p.line())
+                    .toList();
+            same("ignore-file only skips files marked in first 10 lines",
+                    List.of("EleventhLine.java:13"), reported);
+        } finally {
+            deleteTree(root);
         }
     }
 

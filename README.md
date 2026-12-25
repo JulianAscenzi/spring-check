@@ -142,6 +142,16 @@ System.out.println("Starting"); // spring-check:ignore
 app.demo.password=demo # spring-check:ignore
 ```
 
+Add `spring-check:ignore-file` in a comment anywhere in the first 10 lines to skip a whole file:
+
+```java
+// spring-check:ignore-file
+```
+
+```properties
+# spring-check:ignore-file
+```
+
 ## Turning rules off for a project
 
 To turn rules off for a whole project, add a file named `.spring-check` in the folder you check:

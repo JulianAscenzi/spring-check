@@ -15,6 +15,8 @@ import java.util.stream.Stream;
 public class Main {
     private static final Set<String> SKIP = Set.of(".git", "target", "build", "node_modules", "out");
     private static final String IGNORE_MARKER = "spring-check:ignore";
+    private static final String IGNORE_FILE_MARKER = "spring-check:ignore-file";
+    private static final int IGNORE_FILE_HEADER_LINES = 10;
     private static final Set<String> FORMATS = Set.of("text", "json", "sarif");
     private static final String USAGE = "Usage: java -cp out springcheck.Main [--format text|json|sarif] [--list-rules] [folder]";
 
@@ -155,6 +157,9 @@ public class Main {
         }
         String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
         List<String> lines = text.lines().toList();
+        if (isFileIgnored(lines)) {
+            return List.of();
+        }
         List<Problem> problems = new ArrayList<>();
         for (Rule rule : matchingRules) {
             for (Problem problem : rule.run(name, lines)) {
@@ -164,6 +169,19 @@ public class Main {
             }
         }
         return problems;
+    }
+
+    private static boolean isFileIgnored(List<String> lines) {
+        int limit = Math.min(IGNORE_FILE_HEADER_LINES, lines.size());
+        for (int i = 0; i < limit; i++) {
+            String trimmed = lines.get(i).trim();
+            boolean comment = trimmed.startsWith("//") || trimmed.startsWith("/*")
+                    || trimmed.startsWith("*") || trimmed.startsWith("#");
+            if (comment && trimmed.contains(IGNORE_FILE_MARKER)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isIgnored(List<String> lines, int lineNumber) {
