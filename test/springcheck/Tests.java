@@ -36,6 +36,7 @@ public class Tests {
         listRules();
         readmeListsEveryRule();
         errorStacktrace();
+        openInView();
         printStackTrace();
         sqlConcatenation();
         transactionalSelfCall();
@@ -72,6 +73,23 @@ public class Tests {
         findsNothing("other error setting", rule, file, "server.error.include-message=always");
         same("checks yaml", true, rule.checks("src/main/resources/application.yaml"));
         same("skips test stacktrace settings", false, rule.checks("src/test/resources/application.yml"));
+        same("skips java", false, rule.checks("src/main/java/Application.java"));
+    }
+
+    private static void openInView() {
+        Rule rule = new OpenInViewRule();
+        String file = "src/main/resources/application.properties";
+        finds("true in properties", rule, file, "spring.datasource.url=jdbc:postgresql://localhost/db\nspring.jpa.open-in-view=true", 2);
+        finds("true in nested yaml", rule, "application.yml", "spring:\n  jpa:\n    open-in-view: true", 3);
+        finds("true on one yaml line", rule, "application-prod.yaml", "spring.jpa.open-in-view: \"true\" # debugging", 1);
+        finds("quoted true in properties", rule, file, "spring.jpa.open-in-view = 'true'", 1);
+        findsNothing("false in properties", rule, file, "spring.jpa.open-in-view=false");
+        findsNothing("false in yaml", rule, "application.yml", "    open-in-view: false");
+        findsNothing("commented setting", rule, file, "# spring.jpa.open-in-view=true");
+        findsNothing("other jpa setting", rule, file, "spring.jpa.hibernate.ddl-auto=validate");
+        same("checks yaml", true, rule.checks("src/main/resources/application.yaml"));
+        same("checks bootstrap yaml", true, rule.checks("src/main/resources/bootstrap.yml"));
+        same("skips test open-in-view settings", false, rule.checks("src/test/resources/application.yml"));
         same("skips java", false, rule.checks("src/main/java/Application.java"));
     }
 

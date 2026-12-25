@@ -18,6 +18,7 @@ public class Rules {
                 new ErrorStacktraceRule(),
                 new PrintStackTraceRule(),
                 new SqlConcatenationRule(),
-                new TransactionalSelfCallRule());
+                new TransactionalSelfCallRule(),
+                new OpenInViewRule());
     }
 }

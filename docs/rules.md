@@ -338,3 +338,21 @@ public class RowWriter {
 Move the `@Transactional` method to another bean and call it through an injected reference, so the call goes through the proxy.
 
 What it misses: the rule matches calls by name, so it skips a name that is declared more than once in the file (overloads, or the same name in two classes). It flags `name(` and `this.name(` only, not calls on other objects, and it does not mark every method when the class itself has `@Transactional`. A call from inside another `@Transactional` method is still flagged. That call often joins the caller's transaction, but a setting such as `propagation = REQUIRES_NEW` on the called method does not apply, so it is worth checking.
+
+## open-in-view
+
+`spring.jpa.open-in-view=true` keeps the JPA EntityManager and database connection bound to the whole HTTP request, including while the response or JSON is rendered. Under load this can exhaust the connection pool, and lazy loading outside services hides extra queries (`N+1`).
+
+**Before**
+
+```properties
+spring.jpa.open-in-view=true
+```
+
+**After**
+
+```properties
+spring.jpa.open-in-view=false
+```
+
+Turn Open Session in View off (`false`) and fetch the associations your endpoints need inside transactional service methods before returning DTOs.
