@@ -36,6 +36,7 @@ public class Tests {
         listRules();
         readmeListsEveryRule();
         errorStacktrace();
+        databaseWithoutSsl();
         printStackTrace();
         sqlConcatenation();
         transactionalSelfCall();
@@ -73,6 +74,32 @@ public class Tests {
         same("checks yaml", true, rule.checks("src/main/resources/application.yaml"));
         same("skips test stacktrace settings", false, rule.checks("src/test/resources/application.yml"));
         same("skips java", false, rule.checks("src/main/java/Application.java"));
+    }
+
+    private static void databaseWithoutSsl() {
+        Rule rule = new DatabaseWithoutSslRule();
+        String file = "src/main/resources/application.properties";
+        finds("mysql useSSL false", rule, file,
+                "spring.datasource.url=jdbc:mysql://db.example.com:3306/shop?useSSL=false", 1);
+        finds("postgres sslmode disable", rule, file,
+                "spring.datasource.url=jdbc:postgresql://db.example.com/shop?sslmode=disable", 1);
+        finds("extra query parameters before sslmode disable", rule, file,
+                "spring.datasource.url=jdbc:postgresql://db.example.com:5432/shop?connectTimeout=5&sslmode=disable&ApplicationName=app", 1);
+        finds("case insensitive useSSL false", rule, file,
+                "spring.datasource.url=jdbc:mysql://db.internal:3306/shop?usessl=FALSE", 1);
+        findsNothing("mysql localhost", rule, file,
+                "spring.datasource.url=jdbc:mysql://localhost:3306/shop?useSSL=false");
+        findsNothing("postgres 127.0.0.1", rule, file,
+                "spring.datasource.url=jdbc:postgresql://127.0.0.1/shop?sslmode=disable");
+        findsNothing("postgres ipv6 loopback", rule, file,
+                "spring.datasource.url=jdbc:postgresql://[::1]:5432/shop?sslmode=disable");
+        findsNothing("postgres sslmode require", rule, file,
+                "spring.datasource.url=jdbc:postgresql://db.example.com/shop?sslmode=require");
+        findsNothing("commented url", rule, file,
+                "# spring.datasource.url=jdbc:postgresql://db.example.com/shop?sslmode=disable");
+        same("skips test settings", false, rule.checks("src/test/resources/application.properties"));
+        same("skips yaml for now", false, rule.checks("src/main/resources/application.yml"));
+        same("skips non-settings properties", false, rule.checks("src/main/resources/messages.properties"));
     }
 
     private static void plainTextPasswords() {

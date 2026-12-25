@@ -338,3 +338,19 @@ public class RowWriter {
 Move the `@Transactional` method to another bean and call it through an injected reference, so the call goes through the proxy.
 
 What it misses: the rule matches calls by name, so it skips a name that is declared more than once in the file (overloads, or the same name in two classes). It flags `name(` and `this.name(` only, not calls on other objects, and it does not mark every method when the class itself has `@Transactional`. A call from inside another `@Transactional` method is still flagged. That call often joins the caller's transaction, but a setting such as `propagation = REQUIRES_NEW` on the called method does not apply, so it is worth checking.
+
+## database-without-ssl
+
+Turning SSL off in a database URL sends credentials and SQL queries in plain text across the network. Keep TLS enabled (`sslmode=require`, `useSSL=true`) when connecting to remote databases. Connections to `localhost` or `127.0.0.1` stay on the machine and are ignored.
+
+**Before**
+
+```properties
+spring.datasource.url=jdbc:postgresql://db.example.com/shop?sslmode=disable
+```
+
+**After**
+
+```properties
+spring.datasource.url=jdbc:postgresql://db.example.com/shop?sslmode=require
+```
